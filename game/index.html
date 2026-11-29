@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111516">
+<title>Afterbell Fight Club · Local Versus</title>
+<style>
+* { box-sizing: border-box; }
+html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#0c1011; color:#f7edd6; }
+body { display:grid; place-items:center; font:16px system-ui,sans-serif; }
+main { position:relative; width:min(100vw,168.42105vh); aspect-ratio:1280/760; touch-action:none; user-select:none; }
+canvas { width:100%; height:100%; display:block; }
+button { position:absolute; padding:0; border:0; background:transparent; color:transparent; cursor:pointer; appearance:none; border-radius:2px; }
+button:focus-visible { outline:2px solid #fff1b0; outline-offset:2px; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; white-space:nowrap; clip-path:inset(50%); }
+</style>
+</head>
+<body>
+<main aria-labelledby="name">
+<h1 class="sr" id="name">Afterbell Fight Club</h1>
+<p class="sr">Two players share the ring for one 60-second round. Knock out your opponent or finish with more health. A draw goes to a sudden-death hit. Attack to charge your special. Click or hold the on-screen keys to control either fighter.</p>
+<canvas id="screen" width="1280" height="760" aria-label="Midnight Gym boxing ring"></canvas>
+<div id="controls"></div>
+<p role="status" id="status" class="sr"></p>
+</main>
+<script src="arena.js"></script>
+<script src="fighters.js"></script>
+<script src="match.js"></script>
+<script src="screen.js"></script>
+<script src="input.js"></script>
+</body>
+</html>
