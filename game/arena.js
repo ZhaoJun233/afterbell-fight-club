@@ -6,6 +6,7 @@ let ink = front;
 const cream = '#f6ead0', red = '#ff684f', teal = '#5be0ce', gold = '#f5bb69';
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') || 1) >>> 0;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function rng(seedValue) {
   let state = seedValue >>> 0;
   return () => ((state = (Math.imul(state,1664525) + 1013904223) >>> 0) / 4294967296);
@@ -121,23 +122,49 @@ function gymPoster(x,y,s,alt) {
   type(alt?'OPEN':'BOUT',29,62,16,'#303636',{align:'center',weight:900});
   for(let i=0;i<3;i++)rect(6,66+i*3,45-i*6,1,'#686e5f'); ink.restore();
 }
+function ringsideSpectators(rand) {
+  // Two rows behind the far ropes. All the faces and pinpricks of light are
+  // painted once with the building, leaving the silhouette of a moving boxer crisp.
+  for(let row=0;row<2;row++){
+    for(let x=24;x<1268;x+=23+rand()*14){
+      const y=329+row*22+rand()*15, size=7+row+rand()*3;
+      const lit=x<640?'#ae686058':'#62b9b459', dark=row?'#15242b':'#2b353b';
+      poly([x-size*2.2,y+28,x-size*1.8,y+15,x-4,y+8,x+4,y+8,x+size*1.8,y+16,x+size*2.2,y+28],dark);
+      oval(x,y,size,size*1.18,dark);
+      line([x-size,y,x-size*.74,y-size*.72,x-1,y-size*1.12],lit,1.6);
+      if(rand()>.8){glow(x+13,y+9,8,'#a1decd62');rect(x+12,y+8,3,2,'#cce8c8');}
+    }
+  }
+}
+function overheadLamp(x,target,color) {
+  const y=118, floor=535;
+  poly([x-20,y,x+20,y,target+123,floor,target-123,floor],
+    gradient(x,y,target,floor,[[0,color+'59'],[.48,color+'1f'],[1,color+'04']]));
+  poly([x-8,y,x+8,y,target+49,floor,target-45,floor],
+    gradient(x,y,target,floor,[[0,color+'30'],[1,color+'00']]));
+  ink.save();ink.translate(target,floor-9);ink.scale(1,.145);glow(0,0,172,color+'76');ink.restore();
+  line([x,78,x,y-12],'#75827f',3);
+  poly([x-17,y-16,x+12,y-16,x+26,y-4,x+24,y+2,x-26,y+2,x-28,y-3],'#17222b','#51616a',2);
+  glow(x,y,39,color+'89');line([x-21,y,x+22,y],color,6);
+  line([x-17,y,x+17,y],'#fff5db',2);
+}
 function paintArena(title=false) {
   ink=backLayer.getContext('2d'); ink.setTransform(.5,0,0,.5,0,0);
   const rand=rng(seed+49);
   rect(16,52,1248,531,'#232b2c');
   // Individual bricks, pitted paint and patched mortar.
-  const brick=['#323b3b','#39403e','#343d3c','#394140','#303b3d','#3a4241','#353e3f'];
+  const brick=['#26313a','#2c3640','#2c3541','#323942','#23333b','#303c42','#2a3741'];
   for(let row=0;row<24;row++) {
     const y=52+row*16;
     for(let col=-1;col<28;col++) {
       const x=17+col*52+(row%2)*26;
       rect(x+1,y+1,50,14,brick[Math.floor(rand()*brick.length)]);
-      rect(x+2,y+1,46,1,'#46504c');
+      rect(x+2,y+1,46,1,'#3d4951');
       if(rand()>.8)line([x+3,y+8,x+11,y+7,x+13,y+10,x+21,y+9],'#293536',1);
     }
   }
   for(let i=0;i<2500;i++)rect(18+rand()*1244,55+rand()*375,1+rand()*4,2,rand()<.5?'#ffffff06':'#050e100b');
-  glow(233,288,300,'#b753352b'); glow(1030,273,310,'#2bb5ae2b');
+  glow(198,271,332,'#ea4c4d6a'); glow(1065,270,326,'#13beb877');
   paintWindow(57,152,244,145,rand); paintWindow(979,152,244,145,rand);
   gymPoster(334,208,.86,false); gymPoster(892,202,.88,true);
   gymPoster(386,242,.57,true); gymPoster(859,246,.53,false);
@@ -166,18 +193,20 @@ function paintArena(title=false) {
   }
   // Enamel championship sign bolted to the rear wall.
   const x=454,y=175,w=372,h=123;
+  glow(640,236,202,'#58c6b73d');
   poly([x+9,y,x+w-9,y,x+w,y+9,x+w,y+h-9,x+w-9,y+h,x+9,y+h,x,y+h-9,x,y+9],'#192a2c','#65716b',3);
   line([x+9,y+27,x+9,y+12,x+43,y+12],'#a28665',2);
   line([x+w-9,y+h-27,x+w-9,y+h-12,x+w-43,y+h-12],'#678f85',2);
   for(const dx of [8,w-8])for(const dy of [7,h-7])rect(x+dx,y+dy,2,2,'#888875');
   if(!title){
     mono('★   M I D N I G H T   ★',640,201,12,'#9da497','center',.9);
-    wordmark('AFTERBELL',641,214,272,42,'#8f9785','#405250',true);
+    wordmark('AFTERBELL',641,214,272,42,'#b9cab2','#405250',true);
     mono('B O X I N G    C L U B',640,280,12,'#a38e73','center');
   }
+  ringsideSpectators(rng(seed+210));
   // Canvas ring apron, planks beneath the mat and a worn perspective stencil.
   poly([16,411,1264,411,1264,581,16,581],gradient(0,408,0,581,[[0,'#444d49'],[.3,'#58605a'],[1,'#394348']]));
-  poly([86,414,1190,414,1334,568,-55,568],gradient(0,410,0,570,[[0,'#505a54'],[.5,'#646e63'],[1,'#4c5754']]));
+  poly([86,414,1190,414,1334,568,-55,568],gradient(0,410,0,570,[[0,'#38484c'],[.52,'#68716d'],[1,'#36484e']]));
   for(let i=-6;i<=6;i++) {
     const bx=640+i*165; line([640+i*91,412,bx,573],'#34443e70',1.5);
     line([642+i*91,412,bx+2,573],'#a3a88b32',1);
@@ -191,6 +220,7 @@ function paintArena(title=false) {
     rect(fx,fy,1+rand()*9,.6+rand(),rand()>.5?'#182e2d23':'#e5d6a71a');
   }
   for(let i=0;i<25;i++){const fx=45+rand()*1180,fy=433+rand()*123;line([fx,fy,fx+7,fy-2,fx+11,fy-2],'#394b4590',1);}
+  overheadLamp(190,389,'#ff996d');overheadLamp(1090,891,'#64e7dc');
   // Back and side ropes. Their sheathed highlights carry each corner's color.
   for(let j=0;j<3;j++) {
     const ry=325+j*34, edge=385+j*62;
@@ -207,7 +237,7 @@ function paintArena(title=false) {
       line([2,-5,17,-4,28,-2],'#d5ca9c80',2); ink.restore();
     }
   }
-  const shade=gradient(0,0,1280,0,[[0,'#2d0f162e'],[.24,'#d54c3509'],[.5,'#00000000'],[.77,'#6de5c90a'],[1,'#0b242939']]);
+  const shade=gradient(0,0,1280,0,[[0,'#340e2780'],[.24,'#e6504315'],[.5,'#00000000'],[.77,'#3cccd51a'],[1,'#05263c84']]);
   rect(16,65,1248,512,shade);
   // Colored neon corner rails with a bright glass core and reflected spill.
   for(const [side,c] of [[0,'#ff7753'],[1,'#60e5db']]){
@@ -215,7 +245,7 @@ function paintArena(title=false) {
     const pts=[35,270,35,169,48,156,143,156];
     line(pts,c+'18',21);line(pts,c+'35',11);line(pts,c,4);line(pts,side?'#c0fff0':'#ffd4ab',1.5);
     for(let i=0;i<3;i++)line([49+i*9,165,45+i*9,173],c,2);
-    glow(69,250,130,c+'19');ink.restore();
+    glow(69,250,130,c+'31');ink.restore();
   }
   ink=front;
 }

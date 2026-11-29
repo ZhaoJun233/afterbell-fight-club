@@ -4,6 +4,9 @@ const kits = [
   {name:'JI-FENG', han:'疾风', style:'Speed fighter', accent:teal, skin:'#bc865f', light:'#e2ad7d', hi:'#ffcf95', shade:'#94654e', deep:'#584545', hair:'#1d3238', hairLight:'#38545a', gear:'#269e95', gearLight:'#6ee0c5', gearDark:'#206359', trim:'#f2e6b8', pants:'#235952', cloth:'#368273', sole:'#192e32'}
 ];
 const border='#24242a';
+// A brief, local hit flash preserves the outline and the corner identity.
+const litKits=kits.map(p=>({...p,skin:'#fbd1a5',light:'#fff1c9',hi:'#fffce8',
+  shade:'#c98a71',deep:'#8b625b',gear:p.gearLight,gearLight:p.trim,cloth:p.gear}));
 function segment(a,b,draw) {
   ink.save(); ink.translate(...a); ink.rotate(Math.atan2(b[1]-a[1],b[0]-a[0])); draw(Math.hypot(b[0]-a[0],b[1]-a[1])); ink.restore();
 }
@@ -33,6 +36,7 @@ function glove(x,y,angle,p,back,heavy) {
   ink.save(); ink.translate(x,y); ink.rotate(angle); const s=heavy?1.07:.91; ink.scale(s,s);
   poly([-15,-7,-7,-10,-5,-15,4,-18,14,-16,20,-9,20,0,15,5,8,7,2,11,-8,9,-13,5],back?p.gearDark:p.gear,border,2.7);
   poly([-6,-12,3,-16,13,-14,17,-9,8,-9,3,-11,-5,-7],back?p.gear:p.gearLight);
+  if(!back)line([-5,-13,4,-16,11,-15],p.trim,1.7);
   poly([3,8,6,3,14,0,18,-5,18,0,13,5,7,8],p.gearDark);
   line([-7,3,-2,-2,4,-3,8,0],p.deep,2);
   poly([-16,-7,-9,-10,-5,6,-12,9,-17,4],back?'#ad9d82':p.trim,border,1.5);
@@ -118,13 +122,25 @@ function body(p,heavy) {
   ink.restore();
 }
 function mixPoint(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];}
+function attackExtension(move) {
+  // Chamber, snap to extension exactly on the active frame, settle back to guard.
+  const wind=move.startup*.53,hold=move.startup+.045,t=move.elapsed;
+  if(t<wind)return -.13*Math.sin(t/wind*Math.PI/2);
+  const u=clamp((t-wind)/(move.startup-wind),0,1);
+  if(t<hold)return -.13+1.13*u*u*(3-2*u);
+  const v=clamp((t-hold)/(move.total-hold),0,1);
+  return 1-v*v*(3-2*v);
+}
 function drawFighter(f,time,scale=1) {
-  const p=kits[f.id],heavy=f.id===0;
-  let bob=Math.sin(time*4.5+f.id)*1.6;
+  const p=f.hitLight>.055&&!reducedMotion.matches?litKits[f.id]:kits[f.id],heavy=f.id===0;
+  const breath=reducedMotion.matches?0:Math.sin(time*(heavy?3.5:5.1)+f.id);
+  let bob=breath*(heavy?1.5:2.6);
   let rearK=[-35,-40],rearF=[-49,-4],frontK=[28,-45],frontF=[39,-4];
   let rearE=[-23,-113],rearH=[28,-141],nearE=[-17,-105],nearH=[15,-132];
   let lean=0,lower=0,headTilt=0;
-  const phase=f.move?Math.sin(Math.PI*Math.min(1,f.move.elapsed/f.move.total)):0;
+  const phase=f.move?attackExtension(f.move):0;
+  if(heavy){rearF[0]-=5;nearE[0]-=4;nearH[1]+=2;rearH[0]+=3;}
+  else {frontK[0]+=5;frontF[0]+=5;rearH=[35+breath*2,-146];nearH=[8,-143+breath];}
   if(f.moving && !f.move) {
     const stride=Math.sin(f.step);
     rearK[0]+=stride*13;rearF[0]+=stride*21;frontK[0]-=stride*12;frontF[0]-=stride*21;
@@ -143,8 +159,12 @@ function drawFighter(f,time,scale=1) {
       lean=-.26*phase;
     }
   }
-  if(f.stun>0){ lean=-.23; headTilt=-.16;nearE=[-26,-104];nearH=[-32,-134];rearH=[32,-119];}
-  if(f.pose==='win'){nearE=[-43,-165];nearH=[-33,-211];rearE=[37,-154];rearH=[46,-196];lean=-.04;bob=0;}
+  if(f.stun>0&&!f.block){
+    const recoil=Math.min(1,f.stun/.13);
+    lean=-.31*recoil;headTilt=-.23*recoil;nearE=mixPoint(nearE,[-26,-104],recoil);
+    nearH=mixPoint(nearH,[-32,-134],recoil);rearH=mixPoint(rearH,[32,-119],recoil);
+  }
+  if(f.pose==='win'){nearE=[-42,-174];nearH=[-32,-216];rearE=[39,-158];rearH=[57,-196];frontF=[49,-4];lean=-.07;headTilt=-.12;bob=0;}
   if(f.pose==='down'){nearE=[-28,-111];nearH=[-23,-78];rearE=[29,-137];rearH=[36,-161];frontK=[10,-42];frontF=[7,-5];rearK=[-21,-36];rearF=[-24,-5];bob=0;}
   ink.save(); ink.translate(f.x,ground-f.y); ink.scale(f.face*scale,scale);
   if(f.pose==='down'){ink.translate(85,-15);ink.scale(.96,.65);ink.rotate(-Math.PI*.5);}

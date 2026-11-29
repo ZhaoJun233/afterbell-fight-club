@@ -9,11 +9,13 @@ const keymap=[
 ];
 function newFighter(id) {
   return {id,x:id?910:370,y:0,vy:0,vx:0,face:id?-1:1,hp:100,energy:0,stun:0,move:null,queued:null,
-    moving:false,step:0,block:false,combo:0,window:0,pose:'',meterNotice:0};
+    moving:false,step:0,block:false,combo:0,window:0,pose:'',meterNotice:0,
+    hitLight:0,trailHp:100};
 }
 let fighters=[newFighter(0),newFighter(1)];
 let scene='start', frozen=false, paused=false, muted=false, clock=60, time=0, freezeTime=0, shake=0;
 let sudden=false, winner=-1, finishReason='', shots=[], bursts=[], intro=0;
+let viewZoom=1, viewCenter=640, resultAge=0, shakeDirection=1;
 let audioCtx;
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 function unlockAudio() {
@@ -38,15 +40,16 @@ function begin() {
   fighters=[newFighter(0),newFighter(1)];fighters[0].x=425;fighters[1].x=855;
   scene='play';frozen=false;paused=false;sudden=false;winner=-1;clock=60;intro=1;
   shots=[];bursts=[];shake=0;freezeTime=0;time=0;keys.clear();
+  viewZoom=1;viewCenter=640;resultAge=0;
   announce('Round one. Fight!');bell();syncControls();
 }
 function finish(id,reason) {
   winner=id;scene='end';finishReason=reason;shots=[];bursts=[];freezeTime=0;shake=0;paused=false;keys.clear();
   // Leave space between the winner and the fallen fighter, even for a corner KO.
   const win=fighters[id],lose=fighters[1-id],left=win.x<=lose.x;
-  const center=clamp((win.x+lose.x)/2,392,888);
-  win.x=center+(left?-247:247);lose.x=center+(left?167:-167);win.face=left?1:-1;lose.face=-win.face;
-  for(const f of fighters){f.pose=f.id===id?'win':'down';f.move=null;f.stun=0;f.block=false;f.y=0;f.moving=false;}
+  win.x=left?291:989;lose.x=left?869:411;win.face=left?1:-1;lose.face=-win.face;
+  resultAge=0;
+  for(const f of fighters){f.pose=f.id===id?'win':'down';f.move=null;f.stun=0;f.block=false;f.y=0;f.moving=false;f.hitLight=0;f.trailHp=f.hp;}
   bell();announce(kits[id].name+' wins by '+reason+'. Press R for a rematch.');syncControls();
 }
 function makeMove(f,kind) {
@@ -57,7 +60,7 @@ function makeMove(f,kind) {
   tone(kind==='heavy'?180:270,65,.09,.017,'triangle');
 }
 function action(id,kind) {
-  if(scene!=='play'||paused)return;
+  if(scene!=='play'||paused||fighters.some(f=>f.hp===0))return;
   frozen=false;
   const f=fighters[id];
   if(kind==='jump') {
@@ -70,7 +73,9 @@ function action(id,kind) {
 function strike(a,b,kind,damage) {
   const blocked=b.block && b.y<1;
   const dealt=blocked?Math.max(1,Math.round(damage*.19)):damage;
+  b.trailHp=Math.max(b.trailHp,b.hp);
   b.hp=Math.max(0,b.hp-dealt);
+  b.hitLight=blocked?0:.12;
   const dir=Math.sign(b.x-a.x)||a.face;
   b.vx=dir*(blocked?85:kind==='light'?120:240);
   b.stun=blocked?.065:kind==='light'?.17:.28;
@@ -80,13 +85,18 @@ function strike(a,b,kind,damage) {
   a.energy=clamp(a.energy+(blocked?8:kind==='heavy'?23:16),0,100);
   b.energy=clamp(b.energy+(blocked?6:kind==='heavy'?15:10),0,100);
   const y=ground-b.y-(kind==='heavy'?138:171);
-  bursts.push({x:b.x-dir*28,y,age:0,life:.32,dir,blocked,id:a.id,kind});
-  freezeTime=blocked?.029:kind==='light'?.047:.074;shake=blocked?2:kind==='light'?4:7;
+  bursts.push({x:b.x-dir*28,y,age:0,life:blocked?.22:.34,dir,blocked,id:a.id,kind});
+  // A light jab holds for about three 60 Hz frames; a heavy clean hit holds longer.
+  freezeTime=Math.max(freezeTime,blocked?.025:Math.min(.115,.031+dealt*.0031));
+  shake=Math.max(shake,blocked?1:Math.min(9,dealt*.32));shakeDirection=dir;
+  if(!blocked && kind!=='light')tone(82,36,.19,.10,'sine',.014);
   tone(blocked?328:135,blocked?120:39,blocked?.1:.16,.12,blocked?'triangle':'sine');
   tone(blocked?650:175,59,.075,.038,'sawtooth');
 }
 function updateFighter(f,enemy,dt) {
   f.stun=Math.max(0,f.stun-dt);f.window=Math.max(0,f.window-dt);f.meterNotice=Math.max(0,f.meterNotice-dt);
+  f.hitLight=Math.max(0,f.hitLight-dt);
+  if(!f.hitLight)f.trailHp=Math.max(f.hp,f.trailHp-68*dt);
   if(!f.window)f.combo=0;
   if(f.queued){f.queued.life-=dt;if(f.queued.life<=0)f.queued=null;}
   if(!f.move&&!f.stun) {
@@ -107,7 +117,12 @@ function tick(dt) {
   if(frozen||paused)return;
   if(freezeTime>0){freezeTime-=dt;return;}
   time+=dt;
+  if(scene==='end'){resultAge=Math.min(1,resultAge+dt);return;}
   if(scene!=='play')return;
+  // Hold the decisive contact pose for the same hit-stop as a live exchange.
+  if(fighters[0].hp===0||fighters[1].hp===0){
+    finish(fighters[0].hp>0?0:1,'KNOCKOUT');return;
+  }
   intro=Math.max(0,intro-dt);shake=Math.max(0,shake-38*dt);
   for(const b of bursts)b.age+=dt;bursts=bursts.filter(b=>b.age<b.life);
   const [a,b]=fighters;
@@ -136,10 +151,16 @@ function tick(dt) {
   }
   shots=shots.filter(s=>!s.dead&&s.x>10&&s.x<1270);
   for(const hit of hits)strike(...hit);
+  // Ease a ringside camera toward close exchanges while retaining both fighters.
+  const close=clamp((610-Math.abs(a.x-b.x))/460,0,1);
+  const follow=1-Math.exp(-5*dt);
+  viewZoom+=(1+.34*close-viewZoom)*follow;
+  const half=623/viewZoom, midpoint=(a.x+b.x)/2;
+  viewCenter+=(clamp(midpoint,17+half,1263-half)-viewCenter)*follow;
   for(const f of fighters)if(f.move && f.move.elapsed>=f.move.total)f.move=null;
   clock=Math.max(0,clock-dt);
   if(a.hp===0&&b.hp===0){sudden=true;a.hp=b.hp=1;announce('Double knockdown. Next clean lead wins.');}
-  else if(a.hp===0||b.hp===0)finish(a.hp>0?0:1,'KNOCKOUT');
+  else if(a.hp===0||b.hp===0)return;
   else if((clock===0||sudden) && a.hp!==b.hp)finish(a.hp>b.hp?0:1,sudden?'SUDDEN DEATH':'DECISION');
   else if(clock===0&&!sudden){sudden=true;bell();announce('Health tied. Sudden death. Next lead wins.');}
 }
@@ -150,8 +171,9 @@ function stageShot(which) {
     const [a,b]=fighters;a.x=565;b.x=710;a.hp=64;b.hp=58;a.energy=56;b.energy=54;
     if(which==='play'){
       makeMove(a,'heavy');a.move.elapsed=.294;a.move.spent=true;a.combo=2;a.window=.7;
-      strike(a,b,'heavy',21);bursts[0].age=.06;
+      strike(a,b,'heavy',21);bursts[0].age=.045;b.hitLight=.068;
+      a.trailHp=a.hp;b.trailHp=58;viewZoom=1.34;viewCenter=(a.x+b.x)/2;
     } else {a.hp=45;b.hp=0;clock=17;finish(0,'KNOCKOUT');}
   }
-  time=26.25;frozen=true;
+  time=26.25;resultAge=1;frozen=true;
 }
