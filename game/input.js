@@ -25,9 +25,9 @@ function syncControls() {
   controls.replaceChildren();hover='';
   const sound=button('sound','Toggle sound',1123,6,131,38);sound.setAttribute('aria-pressed',String(!muted));sound.onclick=toggleSound;
   if(scene==='play')button('pause',paused?'Resume fight':'Pause fight',1015,6,87,38).onclick=pauseRound;
-  if(scene!=='play'||paused) {
+  if(scene==='start'||scene==='end'||paused) {
     const start=scene==='start',end=scene==='end';
-    const main=button('primary',start?'Enter ring':end?'Rematch':'Resume',start?540:end?551:548,start?281:end?314:315,start?200:end?178:184,40);
+    const main=button('primary',start?'Enter ring':end?'Rematch':'Resume',start?540:end?551:548,start?412:end?441:315,start?200:end?178:184,40);
     main.onclick=()=>{unlockAudio();if(paused)pauseRound();else begin();};
   }
   if(scene!=='play'||paused)return;

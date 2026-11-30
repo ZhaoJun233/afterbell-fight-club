@@ -9,6 +9,9 @@ Two players share a keyboard in Midnight Gym, a neon-lit boxing ring. Open
 The game runs offline. Canvas draws the arena and fighters, and Web Audio
 synthesizes the bell and impact sounds.
 
+The opening versus poster puts the fighters side by side with their power,
+speed and range ratings, signature moves and shared-keyboard controls.
+
 ## Fighters
 
 - **Player 1 · 阿焰 (A-Yan)** fights from the red corner. He walks slowly and
@@ -17,15 +20,24 @@ synthesizes the bell and impact sounds.
   14 damage. His faster footwork and shorter jab recovery help him close the
   distance and follow up before the combo counter expires.
 
-## Winning the round
+## Winning the match
 
-Each fighter starts with 100 health. A knockout ends the match immediately.
-If both fighters are standing after 60 seconds, the fighter with more health
-wins. A tie goes to sudden death, where the next health lead decides the match.
+The first fighter to win two rounds takes the match. Each 60-second round
+starts with 100 health and empty energy. A knockout wins the round. At the
+bell, the fighter with more health wins. Tied rounds go to sudden death,
+where the next health lead wins.
+
+Round-win pips sit beside each name. A **Match Point** tag marks a fighter
+who can take the match this round. A card announces round two or the final
+round and the fighters return to their corners. The winner's spotlight
+shows the match score and how each round ended. Press **R** for a fresh match.
 
 Hold guard to reduce incoming damage. A clean hit briefly stuns the opponent
 and pushes them back. Land another hit quickly to build a combo. Both landing
 and taking hits charge the energy bar. A full bar buys one long-range fireball.
+Impact sparks, hit-stop and floating damage numbers show each hit's timing
+and cost, including chip damage through a guard. Reduced-motion mode keeps
+the camera steady and the counters at a fixed size.
 
 ## Controls
 
@@ -54,7 +66,7 @@ The on-screen keys below each corner control that corner's fighter.
 | `game/match.js` | Round timer, combat, energy, scoring and synthesized sound |
 | `game/screen.js` and `game/input.js` | Scene rendering, health bars, controls and game loop |
 | `shots.json` | Query strings and filenames for the three seeded screenshot scenes |
-| `screenshots/` | JPEGs of the title screen, mid-fight kick and knockout result |
+| `screenshots/` | JPEGs of the versus poster, live exchange and match scorecard |
 | `main.ts` and `vendor/makefun-game.ts` | Packaging entry point and the competition's dossier builder |
 | `LICENSE` | MIT license |
 
