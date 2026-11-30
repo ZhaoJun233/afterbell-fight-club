@@ -62,7 +62,7 @@ function titleScene() {
   poly([362,60,538,60,531,65,361,65],red);
   poly([747,216,919,216,918,221,740,221],teal);
   mono('MIDNIGHT GYM',640,87,14,gold,'center',3);
-  wordmark('AFTERBELL',640,99,537,83,cream,'#b74238',true);
+  wordmark('AFTERBELL',640,96,553,89,cream,'#b74238',true);
   mono('FIGHT CLUB',640,209,19,cream,'center',4.2);
   line([471,201,546,201],'#d08266',2);line([734,201,809,201],'#77bfae',2);
   cornerPoster(0);cornerPoster(1);
@@ -136,9 +136,18 @@ function burst(b) {
   }
   const ember=b.id?'#7ef2d7':'#ff9460';
   glow(0,0,83,ember+'8c');
-  // Shards fan out along the direction of the blow. Its white core stays small
-  // enough to read the boot and the defending fighter on either side.
-  for(let i=0;i<19;i++){
+  if(b.kind==='heavy'){
+    const pop=reducedMotion.matches?0:(1-clamp(b.age/.16,0,1))**2;
+    const radius=56-12*pop;
+    ink.strokeStyle=ember;ink.lineWidth=3+2*pop;
+    for(const [start,end] of [[-1.27,-.39],[.23,1.28],[2.18,2.79]]){
+      ink.beginPath();ink.arc(0,0,radius,start,end);ink.stroke();
+    }
+    poly([-108,21,-57,7,-66,14,-35,9,-63,20],gold);
+    poly([-82,-22,-37,-10,-51,-11,-66,-15],cream);
+    ink.scale(1.12+.13*pop,1.12+.13*pop);
+  }
+  for(let i=0;i<12;i++){
     const a=i*2.399+.41,dx=Math.cos(a),dy=Math.sin(a);
     const dist=22+(i*23%36)+f*(reducedMotion.matches?8:104);
     const x=dx*dist+f*16,y=dy*dist*.82+f*f*38,len=7+i%5*4;
@@ -162,7 +171,7 @@ function drawActors() {
       poly([34,-32,60,-49,86,-78,105,-114,105,-95,90,-65,64,-43],color);
       line([62,-35,84,-54,100,-77],f.id?teal:red,3);ink.restore();
     }
-    const portrait=scene==='start'?1.37:scene==='end'&&f.pose==='win'?1.18:1;
+    const portrait=scene==='start'?1.40:scene==='end'&&f.pose==='win'?1.18:1;
     drawFighter(f,time,(f.id?1.19:1.24)*portrait);
   }
   for(const s of shots)fireball(s);for(const b of bursts)burst(b);
@@ -177,9 +186,9 @@ function drawDamage() {
     ink.translate(clamp(point.x,64,1216),clamp(point.y-(reducedMotion.matches?0:24*t),191,527));
     const scale=reducedMotion.matches?1:1+.14*pop;ink.scale(scale,scale);
     ink.globalAlpha=Math.min(1,(1-t)*4);
-    poly([-30,-21,35,-21,25,12,-39,12],'#121a24');
-    poly([-39,12,25,12,22,16,-40,16],kits[n.id].accent);
-    type('−'+n.lost,-2,6,n.blocked?23:31,cream,{align:'center',weight:900,italic:true});
+    poly([-35,-27,45,-27,34,14,-46,14],'#121a24');
+    poly([-46,14,34,14,30,19,-47,19],kits[n.id].accent);
+    type('−'+n.lost,-1,8,n.blocked?28:39,cream,{align:'center',weight:900,italic:true});
     ink.restore();
   }
 }
@@ -189,12 +198,12 @@ function playScene() {
   for(const f of fighters) {
     if(f.combo<2)continue;
     const pop=clamp((f.window-.79)/.15,0,1),col=kits[f.id].accent;
-    ink.save();ink.translate(f.id?1159:90,224);
+    ink.save();ink.translate(f.id?1120:125,232);
     const scale=reducedMotion.matches?1:1+.14*pop*pop;ink.scale(scale,scale);
-    poly([-43,-31,97,-31,80,28,-59,28],'#131a24f0');
-    poly([-42,-31,-30,-31,-46,28,-59,28],col);
-    type(String(f.combo),-12,18,54,cream,{align:'center',weight:900,italic:true});
-    mono('HIT',23,-5,13,col);mono('COMBO',21,14,14,cream);ink.restore();
+    poly([-57,-42,115,-42,91,34,-80,34],'#131a24f5');
+    poly([-57,-42,-44,-42,-67,34,-80,34],col);
+    type(String(f.combo),-18,24,76,cream,{align:'center',weight:900,italic:true});
+    mono('HIT',25,-6,17,col);mono('COMBO',23,17,19,cream);ink.restore();
   }
   if(intro>.32) {
     ink.save();ink.globalAlpha=Math.min(1,(intro-.32)/.2);headerTag(roundNumber===3?'FINAL ROUND':'ROUND 0'+roundNumber,640,313,cream);
@@ -294,6 +303,12 @@ function render() {
     ink.save();ink.translate(640+shakeX*.24,ground+shakeY*.24);
     ink.scale(farZoom,farZoom);ink.translate(-640-(viewCenter-640)*.12,-ground);
     ink.drawImage(backLayer,0,0,W,H);ink.restore();
+    // Let the fighters keep their corner colours as the ring falls into shadow on contact.
+    const contact=bursts.find(b=>b.kind==='heavy'&&!b.blocked&&b.age<.18);
+    if(contact){
+      ink.save();ink.globalAlpha=.46*(1-contact.age/.18)**2;
+      rect(17,52,1246,495,'#101622');ink.restore();
+    }
     const highest=Math.max(...fighters.map(f=>f.y+(f.id?238:249)));
     const zoom=Math.min(viewZoom,(ground-162)/highest);
     const half=623/zoom,center=clamp(viewCenter,17+half,1263-half);

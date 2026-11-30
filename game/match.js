@@ -179,7 +179,7 @@ function tick(dt) {
   // Ease a ringside camera toward close exchanges while retaining both fighters.
   const close=clamp((610-Math.abs(a.x-b.x))/460,0,1);
   const follow=1-Math.exp(-5*dt);
-  viewZoom+=(1+.34*close-viewZoom)*follow;
+  viewZoom+=(1+.60*close-viewZoom)*follow;
   const half=623/viewZoom, midpoint=(a.x+b.x)/2;
   viewCenter+=(clamp(midpoint,17+half,1263-half)-viewCenter)*follow;
   for(const f of fighters)if(f.move && f.move.elapsed>=f.move.total)f.move=null;
@@ -210,14 +210,17 @@ function stageShot(which) {
   redFinish();advance(296);
   walk(100,keymap[0].right,keymap[1].left);
   advance(18*120);
-  attack(0,'heavy',100);attack(0,'heavy',100);
-  for(let i=0;i<4;i++){
-    walk(i===0?28:12,keymap[1].left);
-    attack(1,i===0?'heavy':'light',i===3?37:95);
+  // Ji-Feng closes in. A-Yan answers with two jabs and a kick.
+  for(let i=0;i<3;i++){
+    if(i)walk(14,keymap[1].left);
+    attack(1,i===2?'light':'heavy',82);
   }
-  // Ji-Feng fires above A-Yan, then kicks as he descends past the projectile.
-  attack(1,'jump',12);attack(1,'special',49);attack(1,'heavy',34);
+  walk(14,keymap[0].right);
+  attack(0,'light',53);attack(0,'light',53);
+  walk(19,keymap[0].left);
+  attack(0,'heavy',46);
   if(which==='end'){
+    advance(78);walk(33,keymap[1].left);attack(1,'heavy',82);
     advance(Math.ceil(clock*120)+320);
     walk(100,keymap[0].right,keymap[1].left);
     attack(1,'heavy',75);walk(16,keymap[1].left);attack(1,'heavy',75);
